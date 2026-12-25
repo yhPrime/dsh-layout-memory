@@ -1,9 +1,18 @@
-/**
- * Host half of the sidebar-left-split bundle.
- *
- * The whole feature lives in the browser: the left sidebar column is a shipped
- * view, and resizing its workspace region is pure client geometry with no
- * server state. The bundle still needs a Host row so Plugin Manager can list,
- * enable and describe it.
- */
-export function apply() {}
+import { startWindowMemory } from './lib/runtime.js'
+
+export function apply(ctx) {
+  if (process.platform !== 'win32' || !process.versions.electron) return
+
+  let runtime
+  try {
+    runtime = startWindowMemory({
+      logger: ctx.logger,
+      env: process.env,
+      ppid: process.ppid,
+    })
+  } catch (error) {
+    ctx.logger.warn(`dsh-layout-memory: window bounds inactive: ${String(error)}`)
+    return
+  }
+  ctx.effect(() => () => runtime.dispose())
+}

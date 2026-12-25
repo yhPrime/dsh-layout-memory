@@ -242,8 +242,9 @@ globalThis.localStorage = localStorageStub;
 
 await import('../client.js');
 
-const STORAGE_KEY = 'dsh-sidebar-left-split:nav-rows';
+const STORAGE_KEY = 'dsh-layout-memory:sidebar-nav-rows';
 const LEGACY_KEY = 'dsh-sidebar-left-split:nav-height';
+const PREVIOUS_ROWS_KEY = 'dsh-sidebar-left-split:nav-rows';
 const ROOT_ATTR = 'data-dsh-sidebar-split';
 const HOVER_ATTR = 'data-dsh-split-hover';
 const DRAG_ATTR = 'data-dsh-split-drag';
@@ -275,7 +276,7 @@ const seamOf = (region) => region.getBoundingClientRect().top;
 
 console.log('module registration');
 check('loader called once', registered !== null);
-check('factory id is the package name', registered?.id === 'dsh-sidebar-left-split');
+check('factory id is the package name', registered?.id === 'dsh-layout-memory');
 check('factory is callable', typeof registered?.factory === 'function');
 
 const plugin = registered.factory();
@@ -293,10 +294,10 @@ const ctx = {
 storage.set(LEGACY_KEY, '200'); // 旧版本留下的像素值，不该被当成行数
 const column = buildColumn();
 plugin.apply(ctx);
-check('registers two effects', disposers.length === 2);
+check('registers both subsystems', disposers.length === 3);
 check('legacy pixel key is dropped', storage.has(LEGACY_KEY) === false);
 
-const styleTag = head.children.find((child) => child.attributes['data-plugin-css'] === 'dsh-sidebar-left-split');
+const styleTag = head.children.find((child) => child.attributes['data-plugin-css'] === 'dsh-layout-memory');
 check('appends the scoped stylesheet', styleTag !== undefined);
 check('stylesheet scopes to the column marker', styleTag.textContent.includes('[' + ROOT_ATTR + ']'));
 check('panel list scrolls only when needed', styleTag.textContent.includes('overflow-y: auto'));
@@ -427,15 +428,24 @@ check('a remembered row count is re-applied', third.root.style.getPropertyValue(
 check('two rows are 2×36 + 2', layout.navHeight === 74);
 check('the new panel list keeps its scroll snap', third.nav.listenerCount('wheel') === 1 && third.nav.listenerCount('scroll') === 1);
 
+console.log('pre-merge row preference migration');
+storage.delete(STORAGE_KEY);
+storage.set(PREVIOUS_ROWS_KEY, '3');
+const migrated = buildColumn();
+FakeMutationObserver.last.trigger();
+await settle();
+check('old row preference is read once and copied to the new key', storage.get(STORAGE_KEY) === '3');
+check('migrated preference is applied', migrated.root.style.getPropertyValue(NAV_VAR) === '112px');
+
 console.log('dispose');
 for (const dispose of disposers) dispose();
 check('stylesheet removed', styleTag.isConnected === false);
 check('mutation observer disconnected', FakeMutationObserver.last.disconnected === true);
 check('resize observers disconnected', FakeResizeObserver.instances.every((instance) => instance.disconnected === true));
-check('markers removed', third.root.getAttribute(ROOT_ATTR) === null && third.root.getAttribute(RAIL_ATTR) === null);
-check('inline height removed', third.root.style.getPropertyValue(NAV_VAR) === '');
-check('gesture listeners removed', ['pointermove', 'pointerleave', 'pointerdown', 'dblclick'].every((type) => third.root.listenerCount(type) === 0));
-check('scroll snap listeners removed', third.nav.listenerCount('wheel') === 0 && third.nav.listenerCount('scroll') === 0);
+check('markers removed', migrated.root.getAttribute(ROOT_ATTR) === null && migrated.root.getAttribute(RAIL_ATTR) === null);
+check('inline height removed', migrated.root.style.getPropertyValue(NAV_VAR) === '');
+check('gesture listeners removed', ['pointermove', 'pointerleave', 'pointerdown', 'dblclick'].every((type) => migrated.root.listenerCount(type) === 0));
+check('scroll snap listeners removed', migrated.nav.listenerCount('wheel') === 0 && migrated.nav.listenerCount('scroll') === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

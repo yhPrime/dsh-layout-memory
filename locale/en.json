@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Sidebar workspace splitter",
-    "description": "Drag the seam above the workspace list to resize it — one panel row per step, at least one row, at most every row visible; the squeezed panel nav scrolls one row at a time too."
+    "title": "Layout memory",
+    "description": "Remembers native DSH layout adjustments — desktop window bounds, sidebar and panel widths, conversation width, file tree width, docked pane splits, and the sidebar panel height — and widens their drag ranges."
   }
 }

@@ -1,42 +1,27 @@
 {
-  "name": "dsh-sidebar-left-split",
-  "version": "0.3.0",
-  "description": "Resizable splitter between the sidebar workspace list and the global panel nav: magnetic row-by-row dragging and scrolling, one row minimum, every row visible maximum.",
-  "type": "module",
+  "name": "dsh-layout-memory",
+  "version": "1.0.0",
   "license": "MIT",
-  "author": "yhPrime",
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "sidebar",
-    "workspace",
-    "splitter",
-    "resize"
-  ],
-  "engines": {
-    "node": ">=22"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/yhPrime/dsh-sidebar-left-split.git"
-  },
-  "homepage": "https://github.com/yhPrime/dsh-sidebar-left-split#readme",
-  "bugs": {
-    "url": "https://github.com/yhPrime/dsh-sidebar-left-split/issues"
-  },
+  "description": "Remember and widen native DSH layout: desktop window bounds, sidebar and panel widths, conversation width, file tree, and docked pane splits.",
+  "type": "module",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "client.js",
+    "lib",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "docs",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "dsh": {
     "bundle": {
@@ -49,6 +34,7 @@
     }
   },
   "scripts": {
-    "test": "node test/check.mjs && node test/client.test.mjs"
+    "test": "node --test test/placement.test.mjs test/controller.test.mjs test/layout.test.mjs && node test/sidebar.test.mjs",
+    "test:native": "node --test test/win32.native.test.mjs"
   }
 }
