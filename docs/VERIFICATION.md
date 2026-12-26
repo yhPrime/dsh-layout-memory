@@ -1,28 +1,32 @@
-# Verification · 2026-12-25
+# 验证记录
 
-Environment: Windows x64, DeepSeek Harness `0.3.0-rc.5`, Edge 159.0.4402.78 headless via CDP. The desktop window used by the user was not moved or resized; browser checks ran in an isolated `DSH_HOME` with a fresh web profile and the packed `1.0.0` artifact.
+## 1.0.1 — 2026-12-26：撤回越界接管
 
-## Automated suites
+### 问题与原因
 
-| Suite | Result | Scope |
-| --- | --- | --- |
-| `placement.test.mjs` + `controller.test.mjs` + `layout.test.mjs` | 26/26 | monitor-fit rules, window state machine/debounce, all client adapters through a DOM/CSS geometry fixture |
-| `sidebar.test.mjs` | 69/69 | legacy row snapping, wheel alignment, rail, reset, persistence and old-key migration |
-| `client.js` syntax | pass | `node --check` |
-| `win32.native.test.mjs` | 1/1 in the pre-merge host run | disposable WinForms window; native module unchanged, not rerun from the final tarball |
+1.0.0 在 `window` 捕获阶段截走官方左右栏、会话列宽、文件树、右侧分栏和 Trajectory 详情抓手的指针事件，直接写外层 inline grid / CSS 变量。浏览器里外层列宽确实变了，但决定内部排版和响应式数值的 React props / store 没有收到这次尺寸变化；用户实际拖动时看到“能拖动但 UI 没有跟着适配”。这属于产品缺陷，不是单纯的范围参数问题。
 
-## Isolated real-page evidence
+### 修复
 
-- The installed bundle registered its two style elements in the actual DSH renderer.
-- Left sidebar: real pointer drag changed computed grid tracks from `280px 1320px 0px` to `900px 700px 0px`, then to `1440px 160px 0px` at a 1600px viewport. The native handle moved to 900/1440. After reload, the widened value was still applied.
-- Right sidebar: real drag changed `280px 600px 720px` to `280px 160px 1160px`; the actual `[data-sidebar-right-panel]` width, its `--dsh-sidebar-right-panel-width`, and its dock pane all changed from 720px to 1160px. The handle moved from 880px to 440px. Reload and a later viewport-triggered rerender kept the widened layout.
-- Dock split: native split button created `split4` at 1160px. A real dragged share went from `0.5/0.5` to `0.024138/0.975862`, computed pane widths `28px/1132px` (native floor would be 20%). Reload restored the same ratio and widths.
-- Conversation width axis: against the real DSH document, setting the user width through the merged capture handlers resolved `--dsh-chat-content-width-resolved` to `1045px` then `1296px` for a 1320px column (native max `1144px`), and to `320px` inward. The persisted `conversation` value was written on pointer release. Because this isolated profile had no model credentials/messages, the page was in the hero phase; the drag was delivered to temporary handles carrying the native `data-width-handle` attributes inside the real conversation body, not to the React-rendered active-phase handles.
-- Files navigator: component was opened in the real right bar. It showed the official whole-page tree in the fresh empty workspace (no preview and no resize handle). The preview resize path was therefore exercised only by the geometry fixture, not against a real file preview.
-- Trajectory detail pane and floating panes were not opened in the real isolated page. Trajectory is covered by the geometry fixture; dockkit floating panes keep their existing native persistence.
+- 删除整个 `installLayoutMemory` 客户端引擎及第三次 `ctx.effect`；`client.js` 只保留旧侧栏的样式表与分隔条两个 effect。
+- 不再读写 `dsh-layout-memory:layout-v1`，不再声明更宽上下限、不拦截官方抓手、不写官方框架/面板/会话/分栏/文件树/轨迹详情样式。
+- 保留 Host 窗口记忆与旧侧栏按行磁吸；版本升至 1.0.1。旧 1.0.0 页面刷新后原生 React 重新掌握布局；旧偏好键即使残留也不再读取。
 
-## Desktop and delivery status
+### 自动化（源码工作树，最终代码）
 
-- Final tarball: `dist/dsh-layout-memory-1.0.0.tgz`; the release checksum is recorded in the repository release notes and the workspace handoff.
-- Installed with the official plugin manager into the desktop profile from that persistent `dist` path; old bundles were removed through the same official API.
-- Not verified here: signing out of and back into the actual desktop DSH window, real desktop maximize/fullscreen/multi-monitor behavior for this final package, rendered icon in Plugin Manager, real file-preview drag, and real Trajectory interaction. These remain explicit user/desktop acceptance items.
+- `node --check client.js`：通过。
+- `node --test test/placement.test.mjs test/controller.test.mjs test/regression.test.mjs`：**17/17**。其中 placement/controller 15 项、新增 regression 2 项。
+- regression 直接断言 `client.js` 不再包含 `installLayoutMemory`、旧偏好键、`gridTemplateColumns`、右侧面板宽变量，以及会话/分栏/文件树/轨迹抓手选择器；同时确认包版本 1.0.1、旧行数键迁移与侧栏 ResizeObserver 保留。
+- `node test/sidebar.test.mjs`：**69/69**；effect 数从 3 调整回 2，其余拖动、磁吸、滚动、窄轨、持久化、迁移、卸载行为保留。
+- 原生窗口套件在打包后复跑：一次性 WinForms 测试窗口的读写/最大化/最小化/还原矩形，见交付时命令结果；不触碰用户正在使用的 DSH 窗口。
+
+### 真实页面与未验边界
+
+- 没有把 1.0.0 的隔离页“外层宽度/重载恢复”证据沿用到 1.0.1；那组证据只证明了外层尺寸，未覆盖内容跟随，正是被用户真机否定的部分。
+- 1.0.1 的修复是删除接管并把原生 React 事件处理完整交还；用户刷新页面后由真机观察原生拖动与内容是否同步。截至提交时，尚未收到刷新后的二次真机签收。
+- Windows 桌面窗口完整退出重开、多显示器/全屏与图标渲染仍未实机签收。
+- 已知放弃项：文件预览导航器宽度、Trajectory 详情侧栏宽度不再由本插件跨刷新记忆。它们由官方控制并保留原生范围；为了不再出现“外壳动、内容不动”，本插件不触碰它们。
+
+## 1.0.0 — 2026-12-25（已撤回，仅历史）
+
+当时以隔离 `dsh web` + 无头 Edge 证明左右栏外层 grid、右侧面板内联变量、分栏比例、会话宽度轴可越过官方范围并重载恢复。该证据不足以证明内部 UI 适配，不能作为 1.0.1 的功能声明；相关 DOM 接管代码和对应测试已在 1.0.1 删除。

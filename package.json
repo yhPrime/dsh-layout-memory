@@ -1,8 +1,8 @@
 {
   "name": "dsh-layout-memory",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
-  "description": "Remember and widen native DSH layout: desktop window bounds, sidebar and panel widths, conversation width, file tree, and docked pane splits.",
+  "description": "Remember the DSH desktop window bounds and the sidebar panel-list/workspace split without replacing native resizing.",
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -34,7 +34,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/placement.test.mjs test/controller.test.mjs test/layout.test.mjs && node test/sidebar.test.mjs",
+    "test": "node --test test/placement.test.mjs test/controller.test.mjs test/regression.test.mjs && node test/sidebar.test.mjs",
     "test:native": "node --test test/win32.native.test.mjs"
   }
 }

@@ -294,7 +294,7 @@ const ctx = {
 storage.set(LEGACY_KEY, '200'); // 旧版本留下的像素值，不该被当成行数
 const column = buildColumn();
 plugin.apply(ctx);
-check('registers both subsystems', disposers.length === 3);
+check('registers only the stylesheet and the sidebar splitter', disposers.length === 2);
 check('legacy pixel key is dropped', storage.has(LEGACY_KEY) === false);
 
 const styleTag = head.children.find((child) => child.attributes['data-plugin-css'] === 'dsh-layout-memory');

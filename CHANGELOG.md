@@ -1,8 +1,21 @@
 # Changelog
 
+## 1.0.1 — 2026-12-26
+
+### Removed
+
+- Withdrawn the wider-range DOM takeover: the plugin no longer intercepts native drag handles for the frame columns, conversation width, file navigator, right dock split, or Trajectory details. Dragging those merely moved outer dimensions while React-rendered content did not adapt.
+- Removed the widened bounds, preference table writes, observer reapplication, and the corresponding layout takeover tests. Official DSH now owns those drag ranges and inner layouts again.
+
+### Kept
+
+- Windows desktop main-window bounds/maximised memory with the existing `layout-memory\bounds.json` and legacy fallback.
+- The original row-snapped left-sidebar panel-list/workspace divider, including scroll alignment, narrow-rail yield and double-click reset.
+- Native sidebar width, right-panel width, conversation width and dock split/floating layout remain with DSH's own persistence. File navigator width and Trajectory details width are no longer persisted by this plugin.
+
 ## 1.0.0 — 2026-12-25
 
-The merge and rename release. `dsh-window-memory` (0.1.0) and `dsh-sidebar-left-split` (0.3.0) become one bundle, `dsh-layout-memory`.
+The merge and rename release. `dsh-window-memory` (0.1.0) and `dsh-sidebar-left-split` (0.3.0) become one bundle, `dsh-layout-memory`. The wider-range additions below were **withdrawn in 1.0.1** and are recorded here only as release history.
 
 ### Added
 
